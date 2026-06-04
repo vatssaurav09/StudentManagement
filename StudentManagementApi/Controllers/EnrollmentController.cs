@@ -23,7 +23,7 @@ namespace StudentManagementApi.Controllers
             _context.Enrollments.Add(enrollment);
             _context.SaveChanges();
 
-            return Ok("done hai ji");
+            return Ok("done hai g");
         }
 
         [HttpGet]
