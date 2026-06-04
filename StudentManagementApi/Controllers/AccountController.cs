@@ -12,11 +12,39 @@ using System.Text;
 [ApiController]
 public class AccountController : ControllerBase
 {
+    private string GenerateJwtToken(Student student)
+    {
+        var claims = new[]
+        {
+        new Claim(JwtRegisteredClaimNames.Sub, _configuration["Jwt:Subject"]),
+        new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+        new Claim("Id", student.Id.ToString()),
+        new Claim("Email", student.Email ?? string.Empty)
+    };
+
+        var key = new SymmetricSecurityKey(
+            Encoding.UTF8.GetBytes(_configuration["Jwt:Key"])
+        );
+
+        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+        var token = new JwtSecurityToken(
+            issuer: _configuration["Jwt:issuer"],
+            audience: _configuration["Jwt:Audience"],
+            claims: claims,
+            expires: DateTime.Now.AddHours(4),
+            signingCredentials: creds
+        );
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
     private readonly AppDbContext _context;
     private readonly IConfiguration _configuration;
-    public AccountController(AppDbContext context)
+    public AccountController(AppDbContext context, IConfiguration configuration)
     {
         _context = context;
+        _configuration = configuration;
     }
 
     [HttpPost("register")]
@@ -42,25 +70,7 @@ public class AccountController : ControllerBase
         var student = _context.Students.FirstOrDefault(s => s.Email == email && s.Password == password);
         if (student != null)
         {
-            var claims = new[]
-            {
-                new Claim(JwtRegisteredClaimNames.Sub, _configuration["Jwt:Subject"]),
-                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-                new Claim("Id", student.Id.ToString()),
-                new Claim("Email", student.Email.ToString())
-            };
-
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]));
-            var signIn = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-
-            var token = new JwtSecurityToken(
-                issuer: _configuration["Jwt:issuer"],
-                audience: _configuration["Jwt:Audience"],
-                claims: claims,
-                expires: DateTime.Now.AddHours(4),
-                signingCredentials: signIn
-                );
-            string tokenValue = new JwtSecurityTokenHandler().WriteToken(token);
+            string tokenValue = GenerateJwtToken(student);
 
             return Ok(new { Token = tokenValue, message = "Login successful" });
         }
@@ -72,7 +82,7 @@ public class AccountController : ControllerBase
     [HttpGet("profile")]
     public IActionResult GetProfile()
     {
-        return Ok("You are authorized ✅");
+        return Ok("You are authorized "); 
     }
 
 }

@@ -11,7 +11,7 @@
         public string ? Phone { get; set; }
         public string ? Address { get; set; }
         public DateTime DateOfBirth { get; set; }
-        public string ? Course { get; set; }
+        public List<Enrollment> Enrollments { get; set; } //navigation property
 
     }
 }

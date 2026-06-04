@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using StudentManagementApi.Data;
 using StudentManagementApi.Models;
 
@@ -29,7 +30,9 @@ namespace StudentManagementApi.Controllers
         [HttpGet]
         public IActionResult GetStudent()
         {
-            return Ok(_context.Students.ToList());
+            var students = _context.Students.Include(s => s.Enrollments).ToList();
+
+            return Ok(students);
         }
 
         //  Now Update -->
@@ -39,6 +42,8 @@ namespace StudentManagementApi.Controllers
         {
             var data = _context.Students.Find(id);
 
+            if (data == null) return NotFound();
+
             data.FirstName = student.FirstName;
             data.LastName = student.LastName;
             data.Email = student.Email;
@@ -46,7 +51,6 @@ namespace StudentManagementApi.Controllers
             data.Phone = student.Phone;
             data.Address = student.Address;
             data.DateOfBirth = student.DateOfBirth;
-            data.Course = student.Course;
 
             _context.SaveChanges();
             return Ok(data);
@@ -58,6 +62,8 @@ namespace StudentManagementApi.Controllers
         public IActionResult DeleteStudent(int id)
         {
             var data = _context.Students.Find(id);
+
+            if (data == null) return NotFound();
 
             _context.Students.Remove(data);
             _context.SaveChanges();
